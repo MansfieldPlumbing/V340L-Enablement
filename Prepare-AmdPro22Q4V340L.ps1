@@ -26,8 +26,20 @@ Set-StrictMode -Version Latest
 
 $officialUrl = 'https://drivers.amd.com/drivers/prographics/amd-software-pro-edition-22.q4-win10-win11-nov15.exe'
 $releaseNotesUrl = 'https://www.amd.com/en/resources/support-articles/release-notes/RN-PRO-WIN-22-Q4.html'
-$expectedBytes = 597154608L
-$expectedSha256 = '04DB1EC2FBC1AAABDF22ACBF91BB914AC2E7140DDF241FC9418C2349335913C2'
+class PinnedAmdInstaller {
+    [long] $Bytes
+    [string] $Sha256
+    [string] $ReleaseLabel
+    PinnedAmdInstaller([long] $bytes, [string] $sha256, [string] $releaseLabel) {
+        $this.Bytes = $bytes
+        $this.Sha256 = $sha256
+        $this.ReleaseLabel = $releaseLabel
+    }
+}
+$pinnedInstallers = @(
+    [PinnedAmdInstaller]::new(596703544L, '056B1743B13B847F6F4AD3AB13668CC9A250CCBE212FE714D3269E27CD2DDA56', '2026-10-16 re-signed'),
+    [PinnedAmdInstaller]::new(597154608L, '04DB1EC2FBC1AAABDF22ACBF91BB914AC2E7140DDF241FC9418C2349335913C2', '2022-11-15 original')
+)
 $expectedInfSha256 = '8E809C34906D0E9361EA262F2F53D7B3898B22B7793E428110974057044BA27F'
 $expectedCatalogSha256 = '684A7F6994FCE0E41F7B5CF932BA6B1ECCC441BBE2BBF872AAED8BEC89FB27E2'
 $archiveInf = 'Packages\Drivers\Display\WT6A_INF\U0385558.inf'
@@ -120,10 +132,13 @@ if ([string]::IsNullOrWhiteSpace($InstallerPath)) {
 $installer = Get-Item -LiteralPath $InstallerPath
 $installerHash = (Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA256).Hash
 $installerSignature = Get-AuthenticodeSignature -LiteralPath $installer.FullName
-if ($installer.Length -ne $expectedBytes) { throw "Unexpected installer size: $($installer.Length); expected $expectedBytes." }
-if ($installerHash -ne $expectedSha256) { throw "Unexpected installer SHA-256: $installerHash." }
+$matchedInstaller = @($pinnedInstallers | Where-Object { $_.Bytes -eq $installer.Length -and $_.Sha256 -eq $installerHash })
+if ($matchedInstaller.Count -ne 1) {
+    $expectedSummary = ($pinnedInstallers | ForEach-Object { "$($_.ReleaseLabel): $($_.Bytes) bytes / $($_.Sha256)" }) -join '; '
+    throw "Unexpected installer size/hash ($($installer.Length) bytes, $installerHash). Expected one of: $expectedSummary."
+}
 if ($installerSignature.Status -ne [Management.Automation.SignatureStatus]::Valid -or
-    $installerSignature.SignerCertificate.Subject -notmatch 'Advanced Micro Devices Inc\.') {
+    $installerSignature.SignerCertificate.Subject -notmatch '(^|,\s*)(CN|O)=Advanced Micro Devices(,?\s*Inc\.?)?(,|$)') {
     throw "Installer Authenticode verification failed: $($installerSignature.Status), $($installerSignature.SignerCertificate.Subject)."
 }
 
