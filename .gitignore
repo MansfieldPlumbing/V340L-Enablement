@@ -23,9 +23,6 @@ $RECYCLE.BIN/
 *.dll
 *.exe
 *.pdb
-*.onnx
-*.safetensors
-*.gguf
 *.zip
 *.7z
 .env
@@ -33,3 +30,55 @@ $RECYCLE.BIN/
 *.pfx
 *.key
 *.pem
+
+# Model weights, pictures, video and face swapping stay out of git. The repository check fails when a tracked file
+# matches any rule in this file. To keep one on purpose, add a ! line with its exact path under "Kept on purpose".
+*.onnx
+*.onnx[._]*
+*.safetensors
+*.gguf
+*.ggml
+*.ckpt
+*.trt
+*.engine
+*.tflite
+*.pt
+*.pth
+*.pkl
+*.bin
+*.npy
+*.npz
+*.png
+*.jpg
+*.jpeg
+*.jfif
+*.gif
+*.bmp
+*.webp
+*.tif
+*.tiff
+*.heic
+*.heif
+*.avif
+*.jxl
+*.psd
+*.ppm
+*.mp4
+*.m4v
+*.mov
+*.mkv
+*.webm
+*.avi
+*.wmv
+*inswap*
+*simswap*
+*deepfake*
+*swapface*
+*swap[-_ .]face*
+# Not preceded by r, so that names such as SurfaceSwapChain and InterfaceSwap stay allowed.
+faceswap*
+face[-_ .]swap*
+*[!r]faceswap*
+*[!r]face[-_ .]swap*
+
+# Kept on purpose. Exact paths only.
